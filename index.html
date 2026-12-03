@@ -355,7 +355,7 @@
 
           <!-- Adaptive Image Viewport -->
           <div class="w-full flex items-center justify-center">
-            <div id="canvasViewport" class="canvas-stage relative w-full min-h-[340px] max-h-[560px] rounded-2xl overflow-hidden flex items-center justify-center select-none cursor-crosshair transition">
+            <div id="canvasViewport" class="canvas-stage relative w-full min-h-[340px] max-h-[560px] rounded-2xl overflow-hidden flex items-center justify-center select-none cursor-crosshair touch-none overscroll-contain transition">
 
               <!-- Pulsante Rimuovi Foto (visibile quando c'è un'immagine caricata) -->
               <button id="removeReferenceImageBtn" type="button" class="hidden pointer-events-auto absolute top-3 right-3 z-20 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-950/90 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 shadow-lg transition flex items-center gap-1.5" title="Rimuovi immagine caricata">
@@ -379,7 +379,7 @@
               <input id="referenceImageInput" type="file" accept="image/*" class="hidden" />
 
               <div id="canvasTransformLayer" class="relative origin-top-left transition-transform duration-75" style="transform: translate(0px, 0px) scale(1);">
-                <canvas id="samplerCanvas" class="block max-w-full max-h-[540px] object-contain"></canvas>
+                <canvas id="samplerCanvas" class="block max-w-full max-h-[540px]"></canvas>
                 <div id="pinsOverlay" class="absolute inset-0 pointer-events-none"></div>
               </div>
 
@@ -721,36 +721,35 @@
         if (backdrop) backdrop.classList.add('hidden');
       }
 
-      function syncViewportToCanvas() {
-        if (!samplerCanvas || !viewport || !transformLayer) return;
-        const w = samplerCanvas.width;
-        const h = samplerCanvas.height;
+    function syncViewportToCanvas() {
+      if (!samplerCanvas || !viewport || !transformLayer) return;
+      const w = samplerCanvas.width;
+      const h = samplerCanvas.height;
 
-        if (!w || !h) {
-          viewport.style.width = '';
-          viewport.style.height = '';
-          transformLayer.style.width = '';
-          transformLayer.style.height = '';
-          samplerCanvas.style.width = '';
-          samplerCanvas.style.height = '';
-          return;
-        }
-
-        const parentWidth = viewport.parentElement ? viewport.parentElement.clientWidth : 600;
-        const maxWidth = Math.max(240, parentWidth);
-        const maxHeight = 540;
-        const scale = Math.min(maxWidth / w, maxHeight / h, 1);
-
-        const displayW = Math.round(w * scale);
-        const displayH = Math.round(h * scale);
-
-        viewport.style.width = displayW + 'px';
-        viewport.style.height = displayH + 'px';
-        transformLayer.style.width = displayW + 'px';
-        transformLayer.style.height = displayH + 'px';
-        samplerCanvas.style.width = displayW + 'px';
-        samplerCanvas.style.height = displayH + 'px';
+      if (!w || !h) {
+        viewport.style.width = '';
+        viewport.style.height = '';
+        transformLayer.style.width = '';
+        transformLayer.style.height = '';
+        return;
       }
+
+      const parentWidth = viewport.parentElement ? viewport.parentElement.clientWidth : 600;
+      const ratio = w / h;
+      const maxH = 540;
+      let boxH = Math.min(maxH, Math.round(parentWidth / ratio));
+      let boxW = Math.round(boxH * ratio);
+
+      if (boxW > parentWidth) {
+        boxW = parentWidth;
+        boxH = Math.round(boxW / ratio);
+      }
+
+      viewport.style.width = Math.max(240, boxW) + 'px';
+      viewport.style.height = Math.max(220, boxH) + 'px';
+      transformLayer.style.width = '100%';
+      transformLayer.style.height = '100%';
+    }
 
       if (openBtn) openBtn.addEventListener('click', openDrawer);
       if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
