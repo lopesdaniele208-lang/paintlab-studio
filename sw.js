@@ -1,14 +1,14 @@
-/* PaintLab Studio — Service Worker v8 (Supabase Cloud Sync + Offline Cache) */
-const CACHE_NAME = 'paintlab-studio-v8';
+/* PaintLab Studio — Service Worker v9 (Supabase Cloud Sync + Offline Cache) */
+const CACHE_NAME = 'paintlab-studio-v9';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
-  './js/color-engine.js',
-  './js/paint-database.js',
-  './js/data-defaults.js',
-  './js/storage.js',
-  './js/app.js'
+  './color-engine.js',
+  './paint-database.js',
+  './data-defaults.js',
+  './storage.js',
+  './app.js'
 ];
 
 self.addEventListener('install', (event) => {
