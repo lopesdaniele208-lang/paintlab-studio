@@ -692,11 +692,118 @@
     </div>
   </div>
 
-  <!-- Scripts -->
+<!-- Scripts -->
   <script src="./color-engine.js"></script>
   <script src="./paint-database.js"></script>
   <script src="./data-defaults.js"></script>
   <script src="./storage.js"></script>
   <script src="./app.js"></script>
+  <script>
+    (function initDrawerAndAdaptiveViewport() {
+      const openBtn = document.getElementById('openSideDrawerBtn');
+      const closeBtn = document.getElementById('closeSideDrawerBtn');
+      const drawer = document.getElementById('sideDrawer');
+      const backdrop = document.getElementById('drawerBackdrop');
+      const drawerCloudBtn = document.getElementById('drawerCloudBtn');
+      const cloudAuthBtn = document.getElementById('cloudAuthBtn');
+      const removeImgBtn = document.getElementById('removeReferenceImageBtn');
+      const samplerCanvas = document.getElementById('samplerCanvas');
+      const viewport = document.getElementById('canvasViewport');
+      const transformLayer = document.getElementById('canvasTransformLayer');
+
+      function openDrawer() {
+        if (drawer) drawer.classList.remove('hidden');
+        if (backdrop) backdrop.classList.remove('hidden');
+      }
+
+      function closeDrawer() {
+        if (drawer) drawer.classList.add('hidden');
+        if (backdrop) backdrop.classList.add('hidden');
+      }
+
+      function syncViewportToCanvas() {
+        if (!samplerCanvas || !viewport || !transformLayer) return;
+        const w = samplerCanvas.width;
+        const h = samplerCanvas.height;
+
+        if (!w || !h) {
+          viewport.style.width = '';
+          viewport.style.height = '';
+          transformLayer.style.width = '';
+          transformLayer.style.height = '';
+          samplerCanvas.style.width = '';
+          samplerCanvas.style.height = '';
+          return;
+        }
+
+        const parentWidth = viewport.parentElement ? viewport.parentElement.clientWidth : 600;
+        const maxWidth = Math.max(240, parentWidth);
+        const maxHeight = 540;
+        const scale = Math.min(maxWidth / w, maxHeight / h, 1);
+
+        const displayW = Math.round(w * scale);
+        const displayH = Math.round(h * scale);
+
+        viewport.style.width = displayW + 'px';
+        viewport.style.height = displayH + 'px';
+        transformLayer.style.width = displayW + 'px';
+        transformLayer.style.height = displayH + 'px';
+        samplerCanvas.style.width = displayW + 'px';
+        samplerCanvas.style.height = displayH + 'px';
+      }
+
+      if (openBtn) openBtn.addEventListener('click', openDrawer);
+      if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+      if (backdrop) backdrop.addEventListener('click', closeDrawer);
+
+      if (drawerCloudBtn && cloudAuthBtn) {
+        drawerCloudBtn.addEventListener('click', function () {
+          closeDrawer();
+          cloudAuthBtn.click();
+        });
+      }
+
+      ['openVisionCompareBtn', 'openAiCoachBtn', 'openWorkbenchBtn', 'installPwaBtn', 'mobileInstallPwaBtn'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', closeDrawer);
+      });
+
+      if (removeImgBtn) {
+        removeImgBtn.addEventListener('click', function () {
+          const hint = document.getElementById('canvasEmptyHint');
+          const fileInput = document.getElementById('referenceImageInput');
+          const pinsOverlay = document.getElementById('pinsOverlay');
+          const pinsList = document.getElementById('savedPinsList');
+
+          if (samplerCanvas) {
+            const ctx = samplerCanvas.getContext('2d');
+            if (ctx) ctx.clearRect(0, 0, samplerCanvas.width, samplerCanvas.height);
+            samplerCanvas.width = 0;
+            samplerCanvas.height = 0;
+          }
+          if (fileInput) fileInput.value = '';
+          if (pinsOverlay) pinsOverlay.innerHTML = '';
+          if (pinsList) pinsList.innerHTML = '';
+          if (hint) hint.classList.remove('hidden');
+          removeImgBtn.classList.add('hidden');
+          syncViewportToCanvas();
+        });
+      }
+
+      if (samplerCanvas) {
+        const observer = new MutationObserver(function () {
+          if (samplerCanvas.width > 0 && samplerCanvas.height > 0) {
+            if (removeImgBtn) removeImgBtn.classList.remove('hidden');
+            const hint = document.getElementById('canvasEmptyHint');
+            if (hint) hint.classList.add('hidden');
+          }
+          syncViewportToCanvas();
+        });
+        observer.observe(samplerCanvas, { attributes: true, attributeFilter: ['width', 'height'] });
+      }
+
+      window.addEventListener('resize', syncViewportToCanvas);
+    })();
+  </script>
 </body>
 </html>
