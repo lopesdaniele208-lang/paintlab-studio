@@ -908,31 +908,29 @@
   }
 
   function fitImageToViewport() {
-    const viewport = $('#canvasViewport');
-    const canvas = $('#samplerCanvas');
-    const layer = $('#canvasTransformLayer');
-    if (!viewport || !canvas || !layer || !canvas.width || !canvas.height) return;
+  const viewport = $('#canvasViewport');
+  const canvas = $('#samplerCanvas');
+  const layer = $('#canvasTransformLayer');
+  if (!viewport || !canvas || !layer || !canvas.width || !canvas.height) return;
 
-    const vw = viewport.clientWidth || 640;
-    const vh = viewport.clientHeight || 620;
+  const vw = viewport.clientWidth || 640;
+  const vh = viewport.clientHeight || 540;
 
-    const scaleX = vw / canvas.width;
-    const scaleY = vh / canvas.height;
-    const fitScale = Math.min(scaleX, scaleY);
+  const fitScale = Math.min(vw / canvas.width, vh / canvas.height, 1);
+  const displayW = Math.max(120, Math.round(canvas.width * fitScale));
+  const displayH = Math.max(120, Math.round(canvas.height * fitScale));
 
-    const displayW = Math.round(canvas.width * fitScale);
-    const displayH = Math.round(canvas.height * fitScale);
+  layer.style.width = `${displayW}px`;
+  layer.style.height = `${displayH}px`;
+  layer.style.margin = 'auto';
+  canvas.style.width = '100%';
+  canvas.style.height = '100%';
 
-    layer.style.width = `${displayW}px`;
-    layer.style.height = `${displayH}px`;
-    canvas.style.width = '100%';
-    canvas.style.height = '100%';
-
-    state.zoom = 1;
-    state.panX = Math.round((vw - displayW) / 2);
-    state.panY = Math.round((vh - displayH) / 2);
-    applyCanvasTransform();
-  }
+  state.zoom = 1;
+  state.panX = 0;
+  state.panY = 0;
+  applyCanvasTransform();
+}
 
   function loadImageOntoCanvas(src, saveToProject = false, allowCorsRetry = true) {
     const canvas = $('#samplerCanvas');
@@ -2977,12 +2975,19 @@
     const fileInput = document.getElementById('referenceImageInput');
     const pinsOverlay = document.getElementById('pinsOverlay');
     const pinsList = document.getElementById('savedPinsList');
+    const layer = document.getElementById('canvasTransformLayer');
 
     if (canvas) {
       const ctx = canvas.getContext('2d');
       ctx?.clearRect(0, 0, canvas.width, canvas.height);
       canvas.width = 0;
       canvas.height = 0;
+    }
+    if (layer) {
+      layer.style.width = '';
+      layer.style.height = '';
+      layer.style.margin = '';
+      layer.style.transform = '';
     }
     if (fileInput) fileInput.value = '';
     if (pinsOverlay) pinsOverlay.innerHTML = '';
