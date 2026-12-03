@@ -1,5 +1,5 @@
-/* PaintLab Studio — Service Worker v9 (Supabase Cloud Sync + Offline Cache) */
-const CACHE_NAME = 'paintlab-studio-v9';
+/* PaintLab Studio — Service Worker v10 (Supabase Cloud Sync + Offline Cache) */
+const CACHE_NAME = 'paintlab-studio-v10';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

@@ -2939,3 +2939,67 @@
 
   document.addEventListener('DOMContentLoaded', init);
 })();
+(function attachDrawerAndRemovePhoto() {
+  const openDrawerBtn = document.getElementById('openSideDrawerBtn');
+  const closeDrawerBtn = document.getElementById('closeSideDrawerBtn');
+  const drawer = document.getElementById('sideDrawer');
+  const backdrop = document.getElementById('drawerBackdrop');
+  const drawerCloudBtn = document.getElementById('drawerCloudBtn');
+  const cloudAuthBtn = document.getElementById('cloudAuthBtn');
+  const removeImgBtn = document.getElementById('removeReferenceImageBtn');
+
+  function openDrawer() {
+    drawer?.classList.remove('hidden');
+    backdrop?.classList.remove('hidden');
+  }
+
+  function closeDrawer() {
+    drawer?.classList.add('hidden');
+    backdrop?.classList.add('hidden');
+  }
+
+  openDrawerBtn?.addEventListener('click', openDrawer);
+  closeDrawerBtn?.addEventListener('click', closeDrawer);
+  backdrop?.addEventListener('click', closeDrawer);
+
+  drawerCloudBtn?.addEventListener('click', () => {
+    closeDrawer();
+    cloudAuthBtn?.click();
+  });
+
+  ['openVisionCompareBtn', 'openAiCoachBtn', 'openWorkbenchBtn', 'installPwaBtn', 'mobileInstallPwaBtn'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('click', closeDrawer);
+  });
+
+  removeImgBtn?.addEventListener('click', () => {
+    const canvas = document.getElementById('samplerCanvas');
+    const hint = document.getElementById('canvasEmptyHint');
+    const fileInput = document.getElementById('referenceImageInput');
+    const pinsOverlay = document.getElementById('pinsOverlay');
+    const pinsList = document.getElementById('savedPinsList');
+
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      ctx?.clearRect(0, 0, canvas.width, canvas.height);
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+    if (fileInput) fileInput.value = '';
+    if (pinsOverlay) pinsOverlay.innerHTML = '';
+    if (pinsList) pinsList.innerHTML = '';
+    hint?.classList.remove('hidden');
+    removeImgBtn.classList.add('hidden');
+  });
+
+  // Mostra il tasto Rimuovi foto quando un'immagine viene caricata sul canvas
+  const samplerCanvas = document.getElementById('samplerCanvas');
+  if (samplerCanvas && removeImgBtn) {
+    const observer = new MutationObserver(() => {
+      if (samplerCanvas.width > 0 && samplerCanvas.height > 0) {
+        removeImgBtn.classList.remove('hidden');
+        document.getElementById('canvasEmptyHint')?.classList.add('hidden');
+      }
+    });
+    observer.observe(samplerCanvas, { attributes: true, attributeFilter: ['width', 'height'] });
+  }
+})();
