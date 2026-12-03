@@ -378,7 +378,7 @@
               <input id="referenceImageInput" type="file" accept="image/*" class="hidden" />
 
               <div id="canvasTransformLayer" class="relative origin-top-left transition-transform duration-75" style="transform: translate(0px, 0px) scale(1);">
-                <canvas id="samplerCanvas" class="block max-w-full max-h-[540px]"></canvas>
+                <canvas id="samplerCanvas" class="block m-auto max-w-full max-h-full"></canvas>
                 <div id="pinsOverlay" class="absolute inset-0 pointer-events-none"></div>
               </div>
 
@@ -721,38 +721,41 @@
       }
 
     function syncViewportToCanvas() {
-      if (!samplerCanvas || !viewport || !transformLayer) return;
-      const w = samplerCanvas.width;
-      const h = samplerCanvas.height;
+  if (!samplerCanvas || !viewport || !transformLayer) return;
+  const w = samplerCanvas.width;
+  const h = samplerCanvas.height;
 
-      if (!w || !h) {
-        viewport.style.width = '';
-        viewport.style.height = '';
-        transformLayer.style.width = '';
-        transformLayer.style.height = '';
-        viewport.classList.add('h-[340px]', 'border-dashed', 'border-slate-700/80', 'hover:border-sky-400/60');
-        viewport.classList.remove('border-solid', 'border-slate-700/80');
-        return;
-      }
+  if (!w || !h) {
+    viewport.style.width = '';
+    viewport.style.height = '';
+    transformLayer.style.width = '';
+    transformLayer.style.height = '';
+    samplerCanvas.style.width = '';
+    samplerCanvas.style.height = '';
+    viewport.classList.add('w-full', 'h-[340px]', 'border-dashed', 'border-slate-700/80', 'hover:border-sky-400/60');
+    viewport.classList.remove('border-solid', 'border-slate-700/80');
+    return;
+  }
 
-      viewport.classList.remove('h-[340px]', 'border-dashed', 'hover:border-sky-400/60');
-      viewport.classList.add('border-solid', 'border-slate-700/80');
+  viewport.classList.remove('w-full', 'h-[340px]', 'border-dashed', 'hover:border-sky-400/60');
+  viewport.classList.add('border-solid', 'border-slate-700/80');
 
-      const parentWidth = viewport.parentElement ? viewport.parentElement.clientWidth : 600;
-      const maxWidth = Math.max(240, parentWidth);
-      const maxHeight = 540;
-      const scale = Math.min(maxWidth / w, maxHeight / h, 1);
+  const parentWidth = viewport.parentElement ? viewport.parentElement.clientWidth : 600;
+  const maxWidth = Math.max(220, parentWidth);
+  const maxHeight = 540;
+  const scale = Math.min(maxWidth / w, maxHeight / h, 1);
 
-      const boxW = Math.max(220, Math.round(w * scale));
-      const boxH = Math.max(180, Math.round(h * scale));
+  const boxW = Math.max(180, Math.round(w * scale));
+  const boxH = Math.max(180, Math.round(h * scale));
 
-      viewport.style.width = boxW + 'px';
-      viewport.style.height = boxH + 'px';
-      transformLayer.style.width = boxW + 'px';
-      transformLayer.style.height = boxH + 'px';
-      samplerCanvas.style.width = boxW + 'px';
-      samplerCanvas.style.height = boxH + 'px';
-    }
+  viewport.style.width = boxW + 'px';
+  viewport.style.height = boxH + 'px';
+  transformLayer.style.width = '100%';
+  transformLayer.style.height = '100%';
+  transformLayer.classList.add('flex', 'items-center', 'justify-center');
+  samplerCanvas.style.width = '100%';
+  samplerCanvas.style.height = '100%';
+}
 
       if (openBtn) openBtn.addEventListener('click', openDrawer);
       if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
