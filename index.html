@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090d16" />
+  <title>PaintLab Studio — CIELAB & Vision AI</title>
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #070b14;
+      color: #f1f5f9;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(14, 165, 233, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 18%, rgba(139, 92, 246, 0.08), transparent 38%),
+        radial-gradient(circle at 50% 92%, rgba(245, 158, 11, 0.06), transparent 40%);
+      min-height: 100vh;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .lab-panel {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(51, 65, 85, 0.72);
+      box-shadow: 0 18px 40px -15px rgba(2, 6, 23, 0.75);
+    }
+
+    .paint-card {
+      background: linear-gradient(160deg, rgba(15, 23, 42, 0.92), rgba(9, 13, 22, 0.96));
+      border: 1px solid rgba(51, 65, 85, 0.75);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .paint-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.45);
+      box-shadow: 0 10px 26px -10px rgba(14, 165, 233, 0.25);
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="number"],
+    input[type="search"],
+    select,
+    textarea {
+      background-color: rgba(9, 13, 22, 0.9);
+      border: 1px solid rgba(51, 65, 85, 0.85);
+      color: #f8fafc;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+    }
+
+    .tab-nav-btn.active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(56, 189, 248, 0.1));
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .tab-nav-mobile.active {
+      background: rgba(14, 165, 233, 0.2);
+      color: #38bdf8;
+    }
+
+    .canvas-stage {
+      background-color: #050811;
+      background-image:
+        linear-gradient(45deg, #0b1120 25%, transparent 25%),
+        linear-gradient(-45deg, #0b1120 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #0b1120 75%),
+        linear-gradient(-45deg, transparent 75%, #0b1120 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      border: 1px solid rgba(51, 65, 85, 0.8);
+    }
+
+    .sample-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      border: 2.5px solid #ffffff;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+      transition: transform 0.15s ease;
+    }
+
+    .sample-pin:hover,
+    .sample-pin.active {
+      transform: translate(-50%, -50%) scale(1.22);
+      z-index: 20;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.6), 0 6px 16px rgba(0, 0, 0, 0.8);
+    }
+
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(9, 13, 22, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(51, 65, 85, 0.85);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(71, 85, 105, 0.95);
+    }
+
+    #pdfPrintArea {
+      display: none;
+    }
+
+    @media print {
+      body > *:not(#pdfPrintArea) {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      #pdfPrintArea {
+        display: block !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+    }
+  </style>
+</head>
+<body class="pb-20 lg:pb-8 flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-40 bg-slate-950/85 backdrop-blur-xl border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 via-indigo-500 to-amber-400 p-[1.5px] shrink-0 shadow-lg shadow-sky-500/20">
+          <div class="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center font-mono font-black text-sm text-sky-400">
+            PL
+          </div>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm sm:text-base font-black tracking-tight text-white truncate">PaintLab Studio</h1>
+            <span class="hidden sm:inline-block px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-sky-500/15 text-sky-400 border border-sky-500/30">
+              CIEDE2000
+            </span>
+          </div>
+          <p class="hidden md:block text-[10px] text-slate-400 truncate">Color Mixing Lab · Vision AI · Preventivi 3D</p>
+        </div>
+      </div>
+
+      <!-- Desktop Tab Navigation -->
+      <nav class="hidden lg:flex items-center gap-1.5 bg-slate-900/80 p-1 rounded-2xl border border-slate-800">
+        <button data-tab-btn="sampler" class="tab-nav-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 border border-transparent transition">
+          Campionatore & Mix
+        </button>
+        <button data-tab-btn="inventory" class="tab-nav-btn px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 border border-transparent transition">
+          Inventario Boccette
+        </button>
+        <button data-tab-btn="recipes" class="tab-nav-btn px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 border border-transparent transition">
+          Ricettario
+        </button>
+        <button data-tab-btn="projects" class="tab-nav-btn px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 border border-transparent transition">
+          Progetti & Preventivi
+        </button>
+      </nav>
+
+      <!-- Utility Actions & Cloud Account -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="cloudAuthBtn" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-bold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/35 transition flex items-center gap-1.5" title="Sincronizza account su Cloud Supabase">
+          <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="cloudAuthBtnLabel" class="max-w-[95px] sm:max-w-[130px] truncate">Accedi / Cloud</span>
+        </button>
+
+        <button id="openVisionCompareBtn" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-semibold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition flex items-center gap-1.5" title="Confronta foto modello dal vivo con Vision AI">
+          <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+          <span class="hidden sm:inline">Confronto</span>
+          <span>Live</span>
+        </button>
+
+        <button id="openAiCoachBtn" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-semibold bg-violet-500/15 hover:bg-violet-500/25 text-violet-300 border border-violet-500/30 transition flex items-center gap-1.5" title="AI Color Coach con Ollama locale">
+          <span class="w-2 h-2 rounded-full bg-violet-400 animate-pulse"></span>
+          <span>AI</span>
+        </button>
+
+        <button id="openWorkbenchBtn" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition" title="Modalità Banco da Lavoro">
+          <span class="hidden sm:inline">Banco Lavoro</span>
+          <span class="sm:hidden">Timer</span>
+        </button>
+
+        <div class="hidden xl:flex items-center gap-1.5 pl-2 border-l border-slate-800">
+          <span id="storageSizeBadge" class="text-[10px] font-mono text-slate-400 px-2 py-1 rounded-lg bg-slate-900 border border-slate-800" title="Spazio locale occupato (IndexedDB + LocalStorage)">0 KB</span>
+          <button id="exportBackupBtn" class="px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800" title="Esporta Backup JSON">
+            Esporta
+          </button>
+          <label class="px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 cursor-pointer" title="Importa Backup JSON">
+            Importa
+            <input id="importBackupInput" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+
+        <button id="installPwaBtn" class="hidden xl:inline-flex px-3 py-2 rounded-xl text-xs font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 transition shadow-lg shadow-sky-500/25">
+          Installa App
+        </button>
+
+        <!-- Menu Compatto Mobile / Tablet per Backup & Installa -->
+        <div class="relative xl:hidden">
+          <button id="mobileUtilityMenuBtn" type="button" class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 text-xs font-bold" title="Backup, Memoria e Installa">
+            ⋮
+          </button>
+          <div id="mobileUtilityDropdown" class="hidden absolute right-0 mt-2 w-52 rounded-2xl bg-slate-950 border border-slate-800 shadow-2xl p-2 space-y-1 z-50">
+            <div class="px-3 py-1.5 flex items-center justify-between text-[11px] font-mono text-slate-400 border-b border-slate-800/80">
+              <span>Memoria DB:</span>
+              <span id="mobileStorageSizeBadge" class="text-sky-400 font-bold">0 KB</span>
+            </div>
+            <button id="mobileExportBackupBtn" type="button" class="w-full text-left px-3 py-2 rounded-xl text-xs text-slate-200 hover:bg-slate-900">
+              ↓ Esporta Backup JSON
+            </button>
+            <label class="block w-full text-left px-3 py-2 rounded-xl text-xs text-slate-200 hover:bg-slate-900 cursor-pointer">
+              ↑ Importa Backup JSON
+              <input id="mobileImportBackupInput" type="file" accept=".json" class="hidden" />
+            </label>
+            <button id="mobileInstallPwaBtn" type="button" class="hidden w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-sky-400 hover:bg-slate-900">
+              + Installa App sul dispositivo
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+    <!-- ==================== TAB 1: CAMPIONATORE & MIX ==================== -->
+    <section id="tab-sampler" class="tab-section space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left: Reference Image Canvas + Mappa Zone -->
+        <div class="lg:col-span-7 lab-panel rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-white">Immagine di Riferimento & Mappa Zone</h2>
+              <p class="text-xs text-slate-400">Trascina una foto, incolla (Ctrl+V) o tocca/clicca un punto (con lente 4x) per campionare</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="activeProjectMapSelect" class="rounded-xl px-2.5 py-1.5 text-xs font-medium max-w-[170px]" title="Salva automaticamente i pin sul progetto">
+                <option value="">Sessione libera (non salvata)</option>
+              </select>
+              <button id="loadDemoImageBtn" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+                Demo
+              </button>
+              <label class="px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 cursor-pointer transition shadow-md shadow-sky-500/20">
+                + Foto
+                <input id="referenceImageInput" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Canvas Toolbar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80">
+            <div class="flex items-center gap-1.5 text-xs">
+              <span class="text-slate-400 mr-1">Area:</span>
+              <button data-sample-size="1" class="sample-size-btn px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 font-bold">1×1</button>
+              <button data-sample-size="3" class="sample-size-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300">3×3</button>
+              <button data-sample-size="5" class="sample-size-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300">5×5</button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button id="togglePanModeBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700" title="Sposta immagine">
+                Sposta
+              </button>
+              <button id="zoomOutBtn" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700">−</button>
+              <span id="zoomLevelLabel" class="text-xs font-mono text-slate-300 w-12 text-center">100%</span>
+              <button id="zoomInBtn" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700">+</button>
+              <button id="clearPinsBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 border border-rose-500/30">
+                Pulisci Pin
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive Canvas Viewport -->
+          <div id="canvasViewport" class="canvas-stage relative w-full h-[380px] sm:h-[540px] lg:h-[620px] rounded-2xl overflow-hidden flex items-center justify-center select-none cursor-crosshair transition">
+            <div id="canvasEmptyHint" class="text-center p-6 max-w-sm space-y-3 pointer-events-none">
+              <div class="w-12 h-12 rounded-2xl bg-slate-900 border border-slate-800 mx-auto flex items-center justify-center text-sky-400 font-bold text-lg">
+                +
+              </div>
+              <p class="text-sm font-semibold text-slate-200">Carica, trascina o incolla (Ctrl+V)</p>
+              <p class="text-xs text-slate-400">Su smartphone/tablet tieni premuto e scorri per usare la lente 4x di precisione; rilascia per campionare il colore.</p>
+            </div>
+
+            <div id="canvasTransformLayer" class="relative origin-top-left transition-transform duration-75" style="transform: translate(0px, 0px) scale(1);">
+              <canvas id="samplerCanvas" class="block max-w-none"></canvas>
+              <div id="pinsOverlay" class="absolute inset-0 pointer-events-none"></div>
+            </div>
+
+            <!-- Lente d'ingrandimento Loupe 4x -->
+            <div id="loupeOverlay" class="hidden pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-full flex flex-col items-center">
+              <div class="w-28 h-28 rounded-full border-4 border-white shadow-2xl overflow-hidden relative bg-slate-950 ring-2 ring-sky-400/80">
+                <canvas id="loupeCanvas" width="112" height="112" class="w-full h-full block"></canvas>
+                <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <div class="w-3.5 h-3.5 border border-white/95 ring-1 ring-black/80"></div>
+                </div>
+              </div>
+              <div class="mt-1.5 px-2.5 py-0.5 rounded-full bg-slate-950/95 border border-slate-700 text-[10px] font-mono font-extrabold text-white shadow-lg flex items-center gap-1.5">
+                <span id="loupeColorDot" class="w-2.5 h-2.5 rounded-full border border-white/40"></span>
+                <span id="loupeHexText">#000000</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pinned Zones & 4-Step Painting Checklist -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Piano Pittura per Zona (4 Step)</span>
+              <span id="pinsProgressSummary" class="text-[11px] font-mono text-emerald-400">0 zone mappate</span>
+            </div>
+            <div id="savedPinsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          </div>
+        </div>
+
+        <!-- Right: Color Comparison, Auto-Harmonies, Dilution & Drop Formula -->
+        <div class="lg:col-span-5 space-y-5">
+
+          <!-- Target vs Mixed Card -->
+          <div class="lab-panel rounded-2xl p-5 space-y-5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-bold text-white">Analisi & Ricetta CIEDE2000</h2>
+              <span id="deltaEBadge" class="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                ΔE00: 0.00
+              </span>
+            </div>
+
+            <!-- Swatch Comparison -->
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
+                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                  <span>Target</span>
+                  <input id="manualColorPicker" type="color" value="#253D7B" class="w-5 h-5 rounded cursor-pointer bg-transparent border-0" title="Scegli colore manualmente" />
+                </div>
+                <div id="targetColorSwatch" class="h-16 rounded-xl border border-white/15 shadow-inner" style="background-color: #253D7B;"></div>
+                <div class="flex items-center justify-between font-mono text-xs">
+                  <span id="targetHexLabel" class="font-bold text-white">#253D7B</span>
+                  <span id="targetRgbLabel" class="text-[10px] text-slate-400">37, 61, 123</span>
+                </div>
+              </div>
+
+              <div class="p-3 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
+                <div class="flex items-center justify-between text-[11px] text-slate-400">
+                  <span id="mixedSwatchTitle">Mix (Wet)</span>
+                  <label class="flex items-center gap-1 cursor-pointer text-[10px] text-sky-400">
+                    <input id="simulateDryCheck" type="checkbox" class="rounded accent-sky-400" />
+                    <span>Simula Asciutto</span>
+                  </label>
+                </div>
+                <div id="mixedColorSwatch" class="h-16 rounded-xl border border-white/15 shadow-inner" style="background-color: #274082;"></div>
+                <div class="flex items-center justify-between font-mono text-xs">
+                  <span id="mixedHexLabel" class="font-bold text-white">#274082</span>
+                  <span id="mixedRgbLabel" class="text-[10px] text-slate-400">39, 64, 130</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Accuracy Bar -->
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span id="matchQualityText" class="font-semibold text-emerald-300">Match eccellente</span>
+                <span id="matchAccuracyLabel" class="font-mono text-slate-300">98.5%</span>
+              </div>
+              <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                <div id="matchAccuracyBar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-300" style="width: 98.5%;"></div>
+              </div>
+            </div>
+
+            <!-- Manual HEX & Zone Label -->
+            <div class="space-y-2">
+              <div class="grid grid-cols-5 gap-2">
+                <div class="col-span-2">
+                  <label class="block text-[11px] text-slate-400 mb-1">HEX Manuale</label>
+                  <input id="manualHexInput" type="text" value="#253D7B" maxlength="7" class="w-full rounded-xl px-3 py-2 text-xs font-mono uppercase" />
+                </div>
+                <div class="col-span-3">
+                  <label class="block text-[11px] text-slate-400 mb-1">Nome Zona / Parte</label>
+                  <input id="zoneLabelInput" type="text" placeholder="es. Armatura Petto, Pelle..." class="w-full rounded-xl px-3 py-2 text-xs" />
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-zone-preset="Pelle Base" class="zone-preset-btn px-2 py-0.5 rounded-md text-[10px] bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800">Pelle</button>
+                <button type="button" data-zone-preset="Armatura" class="zone-preset-btn px-2 py-0.5 rounded-md text-[10px] bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800">Armatura</button>
+                <button type="button" data-zone-preset="Mantello" class="zone-preset-btn px-2 py-0.5 rounded-md text-[10px] bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800">Mantello</button>
+                <button type="button" data-zone-preset="Capelli" class="zone-preset-btn px-2 py-0.5 rounded-md text-[10px] bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800">Capelli</button>
+                <button type="button" data-zone-preset="Oro NMM" class="zone-preset-btn px-2 py-0.5 rounded-md text-[10px] bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800">Oro NMM</button>
+              </div>
+            </div>
+
+            <!-- Filters + Scale Multiplier -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs">
+              <div class="flex flex-wrap items-center gap-3">
+                <label class="flex items-center gap-1.5 cursor-pointer text-slate-300">
+                  <input id="excludeMetallicsCheck" type="checkbox" checked class="rounded accent-sky-400" />
+                  <span>No metallici</span>
+                </label>
+                <label class="flex items-center gap-1.5 cursor-pointer text-slate-300">
+                  <input id="onlyAvailableCheck" type="checkbox" checked class="rounded accent-sky-400" />
+                  <span>Solo disponibili</span>
+                </label>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800" title="Moltiplica le gocce per superfici grandi">
+                  <span class="text-[10px] text-slate-400 px-1">Scala:</span>
+                  <button data-scale-mult="1" class="scale-mult-btn px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-extrabold">×1</button>
+                  <button data-scale-mult="2" class="scale-mult-btn px-2 py-0.5 rounded-lg text-slate-400 hover:text-slate-200">×2</button>
+                  <button data-scale-mult="3" class="scale-mult-btn px-2 py-0.5 rounded-lg text-slate-400 hover:text-slate-200">×3</button>
+                  <button data-scale-mult="5" class="scale-mult-btn px-2 py-0.5 rounded-lg text-slate-400 hover:text-slate-200">×5</button>
+                </div>
+
+                <div class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+                  <button data-max-colors="0" class="max-colors-btn px-2 py-0.5 rounded-lg bg-sky-500 text-slate-950 font-bold">Auto</button>
+                  <button data-max-colors="2" class="max-colors-btn px-2 py-0.5 rounded-lg text-slate-400">2</button>
+                  <button data-max-colors="3" class="max-colors-btn px-2 py-0.5 rounded-lg text-slate-400">3</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Formula Output -->
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Formula in Gocce</h3>
+                <button id="openFixMixBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 transition flex items-center gap-1">
+                  <span>🎯 Correggi Mix</span>
+                </button>
+              </div>
+              <div id="recipeFormulaBanner" class="p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 text-xs font-mono font-semibold text-sky-200">
+                Calcolo ricetta in corso...
+              </div>
+              <div id="recipeDropsBreakdown" class="space-y-2"></div>
+
+              <!-- Dilution Calculator -->
+              <div class="p-3 rounded-xl bg-slate-950/85 border border-slate-800 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-bold text-cyan-300">💧 Diluizione Tecnica</span>
+                  <select id="dilutionModeSelect" class="rounded-lg px-2 py-1 text-[11px] font-semibold">
+                    <option value="base">Base Coat (2:1 Acqua)</option>
+                    <option value="layer">Layering (1:1 Acqua)</option>
+                    <option value="glaze">Velatura / Glaze (1:3 Medium)</option>
+                    <option value="airbrush">Aerografo (1:2 Thinner)</option>
+                    <option value="drybrush">Drybrush (Puro / 0 acqua)</option>
+                  </select>
+                </div>
+                <p id="dilutionAdviceText" class="text-[11px] font-mono text-slate-300">
+                  Su 4 gocce colore: aggiungi 2 gocce d'acqua (consistenza latte scremato).
+                </p>
+              </div>
+            </div>
+
+            <!-- Armonie Automatiche Ombra & Luce -->
+            <div class="pt-3 border-t border-slate-800/80 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Armonie Automatiche (Luci & Ombre)</h3>
+                <span class="text-[10px] font-mono text-slate-500">Clicca per caricare</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button id="applyShadowHarmonyBtn" class="p-2.5 rounded-xl bg-slate-950/80 hover:bg-slate-900 border border-slate-800 text-left transition group">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span id="shadowHarmonySwatch" class="w-4 h-4 rounded-md border border-white/20 shrink-0" style="background:#141E46"></span>
+                    <span class="text-[11px] font-bold text-slate-200 group-hover:text-sky-300">Ombra Profonda</span>
+                  </div>
+                  <p id="shadowHarmonyFormula" class="text-[10px] font-mono text-slate-400 truncate">Calcolo...</p>
+                </button>
+                <button id="applyHighlightHarmonyBtn" class="p-2.5 rounded-xl bg-slate-950/80 hover:bg-slate-900 border border-slate-800 text-left transition group">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span id="highlightHarmonySwatch" class="w-4 h-4 rounded-md border border-white/20 shrink-0" style="background:#6C8CD5"></span>
+                    <span class="text-[11px] font-bold text-slate-200 group-hover:text-amber-300">Luce Massima</span>
+                  </div>
+                  <p id="highlightHarmonyFormula" class="text-[10px] font-mono text-slate-400 truncate">Calcolo...</p>
+                </button>
+              </div>
+            </div>
+
+            <!-- Save & AI Actions -->
+            <div class="grid grid-cols-2 gap-2.5 pt-2">
+              <button id="saveRecipeFromSamplerBtn" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow-lg shadow-emerald-500/20">
+                Salva nel Ricettario
+              </button>
+              <button id="askAiForSampleBtn" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-violet-300 border border-violet-500/30 transition">
+                Consiglio Strategia AI
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: INVENTARIO BOCCETTE ==================== -->
+    <section id="tab-inventory" class="tab-section hidden space-y-5">
+      <div class="lab-panel rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-extrabold text-white">Inventario Boccette & Colori</h2>
+          <p class="text-xs text-slate-400">Gestisci la tua postazione colore: il motore CIEDE2000 usa solo i colori disponibili</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="openCatalogBrowserBtn" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/30 transition">
+            Sfoglia Catalogo Completo
+          </button>
+          <button id="addPaintBtn" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition shadow-lg shadow-amber-500/20">
+            + Aggiungi Boccetta
+          </button>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="lab-panel rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <input id="inventorySearchInput" type="search" placeholder="Cerca nome o codice (es. 72.010, Mephiston)..." class="sm:col-span-2 rounded-xl px-3.5 py-2 text-xs" />
+        <select id="inventoryBrandFilter" class="rounded-xl px-3 py-2 text-xs">
+          <option value="ALL">Tutti i brand</option>
+          <option value="Vallejo Game Color">Vallejo Game Color</option>
+          <option value="Vallejo Model Color">Vallejo Model Color</option>
+          <option value="Vallejo Game Wash">Vallejo Game Wash</option>
+          <option value="Vallejo Xpress Color">Vallejo Xpress Color</option>
+          <option value="Citadel Base">Citadel Base</option>
+          <option value="Citadel Layer">Citadel Layer</option>
+          <option value="Citadel Shade">Citadel Shade</option>
+          <option value="Army Painter Fanatic">Army Painter Fanatic</option>
+          <option value="AK 3rd Gen">AK 3rd Gen</option>
+        </select>
+        <select id="inventoryStatusFilter" class="rounded-xl px-3 py-2 text-xs">
+          <option value="ALL">Tutti gli stati</option>
+          <option value="available">Disponibili</option>
+          <option value="low">In esaurimento</option>
+          <option value="wishlist">Lista desideri</option>
+        </select>
+      </div>
+
+      <div id="inventoryStatsSummary" class="text-xs font-mono text-slate-400 px-1"></div>
+      <div id="inventoryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB 3: RICETTARIO ==================== -->
+    <section id="tab-recipes" class="tab-section hidden space-y-5">
+      <div class="lab-panel rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-extrabold text-white">Ricettario Colori Salvati</h2>
+          <p class="text-xs text-slate-400">Archivio rapido delle tue miscele testate per pelle, armature, mantelli e basette</p>
+        </div>
+        <input id="recipeSearchInput" type="search" placeholder="Cerca ricetta o zona..." class="sm:w-72 rounded-xl px-3.5 py-2 text-xs" />
+      </div>
+      <div id="recipesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB 4: PROGETTI & PREVENTIVI ==================== -->
+    <section id="tab-projects" class="tab-section hidden space-y-5">
+      <div class="lab-panel rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-extrabold text-white">Progetti, Commissioni & Preventivi</h2>
+          <p class="text-xs text-slate-400">Calcolo costi stampa 3D (€0,21/kWh), pittura, margine netto ed export PDF per i clienti</p>
+        </div>
+        <button id="newProjectBtn" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 transition shadow-lg shadow-sky-500/20">
+          + Nuovo Progetto / Preventivo
+        </button>
+      </div>
+      <div id="projectsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-xl border-t border-slate-800 grid grid-cols-4 p-1.5">
+    <button data-tab-btn="sampler" class="tab-nav-mobile active py-2 rounded-xl text-[11px] font-semibold text-slate-300">Mix</button>
+    <button data-tab-btn="inventory" class="tab-nav-mobile py-2 rounded-xl text-[11px] font-semibold text-slate-300">Boccette</button>
+    <button data-tab-btn="recipes" class="tab-nav-mobile py-2 rounded-xl text-[11px] font-semibold text-slate-300">Ricette</button>
+    <button data-tab-btn="projects" class="tab-nav-mobile py-2 rounded-xl text-[11px] font-semibold text-slate-300">Progetti</button>
+  </nav>
+
+  <!-- Generic Modal Backdrop -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="modalContent" class="lab-panel rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-5"></div>
+  </div>
+
+  <!-- Full-Screen Workbench Timer Overlay -->
+  <div id="workbenchOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center space-y-6">
+    <span class="px-3 py-1 rounded-full text-xs font-mono uppercase bg-amber-500/15 text-amber-300 border border-amber-500/30">
+      Modalità Banco da Lavoro Attiva
+    </span>
+    <div id="workbenchTimerDisplay" class="text-6xl sm:text-7xl font-mono font-black text-white tracking-wider">
+      00:00:00
+    </div>
+    <p class="text-sm text-slate-400 max-w-md">
+      Tieni traccia delle ore effettive di pittura e post-produzione per calibrare con precisione i preventivi delle commissioni.
+    </p>
+    <div class="flex items-center gap-3">
+      <button id="workbenchStartPauseBtn" class="px-6 py-3 rounded-2xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950">
+        Avvia Timer
+      </button>
+      <button id="workbenchResetBtn" class="px-5 py-3 rounded-2xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">
+        Azzera
+      </button>
+      <button id="closeWorkbenchBtn" class="px-5 py-3 rounded-2xl text-sm font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30">
+        Chiudi
+      </button>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="./js/color-engine.js"></script>
+  <script src="./js/paint-database.js"></script>
+  <script src="./js/data-defaults.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
