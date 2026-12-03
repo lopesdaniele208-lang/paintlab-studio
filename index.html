@@ -355,8 +355,7 @@
 
           <!-- Adaptive Image Viewport -->
           <div class="w-full flex items-center justify-center">
-            <div id="canvasViewport" class="canvas-stage relative w-full min-h-[340px] max-h-[560px] rounded-2xl overflow-hidden flex items-center justify-center select-none cursor-crosshair touch-none overscroll-contain transition">
-
+           <div id="canvasViewport" class="canvas-stage relative w-full h-[340px] rounded-2xl border-2 border-dashed border-slate-700/80 hover:border-sky-400/60 overflow-hidden flex items-center justify-center select-none cursor-crosshair touch-none overscroll-contain transition">
               <!-- Pulsante Rimuovi Foto (visibile quando c'è un'immagine caricata) -->
               <button id="removeReferenceImageBtn" type="button" class="hidden pointer-events-auto absolute top-3 right-3 z-20 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-950/90 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 shadow-lg transition flex items-center gap-1.5" title="Rimuovi immagine caricata">
                 <span>✕</span>
@@ -731,24 +730,28 @@
         viewport.style.height = '';
         transformLayer.style.width = '';
         transformLayer.style.height = '';
+        viewport.classList.add('h-[340px]', 'border-dashed', 'border-slate-700/80', 'hover:border-sky-400/60');
+        viewport.classList.remove('border-solid', 'border-slate-700/80');
         return;
       }
 
+      viewport.classList.remove('h-[340px]', 'border-dashed', 'hover:border-sky-400/60');
+      viewport.classList.add('border-solid', 'border-slate-700/80');
+
       const parentWidth = viewport.parentElement ? viewport.parentElement.clientWidth : 600;
-      const ratio = w / h;
-      const maxH = 540;
-      let boxH = Math.min(maxH, Math.round(parentWidth / ratio));
-      let boxW = Math.round(boxH * ratio);
+      const maxWidth = Math.max(240, parentWidth);
+      const maxHeight = 540;
+      const scale = Math.min(maxWidth / w, maxHeight / h, 1);
 
-      if (boxW > parentWidth) {
-        boxW = parentWidth;
-        boxH = Math.round(boxW / ratio);
-      }
+      const boxW = Math.max(220, Math.round(w * scale));
+      const boxH = Math.max(180, Math.round(h * scale));
 
-      viewport.style.width = Math.max(240, boxW) + 'px';
-      viewport.style.height = Math.max(220, boxH) + 'px';
-      transformLayer.style.width = '100%';
-      transformLayer.style.height = '100%';
+      viewport.style.width = boxW + 'px';
+      viewport.style.height = boxH + 'px';
+      transformLayer.style.width = boxW + 'px';
+      transformLayer.style.height = boxH + 'px';
+      samplerCanvas.style.width = boxW + 'px';
+      samplerCanvas.style.height = boxH + 'px';
     }
 
       if (openBtn) openBtn.addEventListener('click', openDrawer);
